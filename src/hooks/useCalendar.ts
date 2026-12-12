@@ -1,7 +1,6 @@
 import { useState, useMemo } from "react";
 import { useSelector } from "react-redux";
 import { RootState } from "@/store";
-import { useGetTickets } from "@/services/ticket/ticket.hooks";
 import { useGetEmployees } from "@/services/employee/employee.hooks";
 import {
   useGetEvents,
@@ -38,18 +37,28 @@ export function useCalendar() {
     null,
   );
 
-  const { data: events = [] } = useGetEvents();
-  const { data: tickets = [] } = useGetTickets(
-    isAdmin ? {} : { assigneeId: user?.id || "" },
-  );
+  const currentMonth = currentDate.getMonth();
+  const currentYear = currentDate.getFullYear();
+
+  const dateRange = useMemo(() => {
+    const start = new Date(currentYear, currentMonth, 1);
+    start.setHours(0, 0, 0, 0);
+
+    const end = new Date(currentYear, currentMonth + 1, 0);
+    end.setHours(23, 59, 59, 999);
+
+    return {
+      startDate: start.toISOString(),
+      endDate: end.toISOString(),
+    };
+  }, [currentMonth, currentYear]);
+
+  const { data: events = [] } = useGetEvents(dateRange);
   const { data: employees = [] } = useGetEmployees(isAdmin);
 
   const createEventMutation = useCreateEvent();
   const updateEventMutation = useUpdateEvent();
   const deleteEventMutation = useDeleteEvent();
-
-  const currentMonth = currentDate.getMonth();
-  const currentYear = currentDate.getFullYear();
 
   const handlePrevMonth = () => {
     setCurrentDate(new Date(currentYear, currentMonth - 1, 1));
@@ -139,16 +148,8 @@ export function useCalendar() {
       }
     });
 
-    tickets?.forEach((ticket) => {
-      if (ticket.dueDate) {
-        const dateStr = new Date(ticket.dueDate).toDateString();
-        if (!map[dateStr]) map[dateStr] = [];
-        map[dateStr].push({ type: "ticket", ticket });
-      }
-    });
-
     return map;
-  }, [events, tickets]);
+  }, [events]);
 
   const handleOpenAddModal = (dateStr: string) => {
     if (!isAdmin) return;

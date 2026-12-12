@@ -8,9 +8,11 @@ import {
   UpdateTicketPayload,
   CompletedDatePreset,
 } from "@/types/ticket/ticket.types";
-import { EUserRole, EProjectStatus } from "@/enums";
+import { ETicketStatus, EUserRole, EProjectStatus, EEventType } from "@/enums";
+import { useGetEvents } from "@/services/event/event.hooks";
 import {
   useGetTickets,
+  useInfiniteCompletedTickets,
   useCreateTicket,
   useUpdateTicket,
   useAddComment,
@@ -90,15 +92,104 @@ export function useKanban() {
     return resolveCompletedDateBounds(completedDatePreset);
   }, [completedDatePreset, completedCustomFrom, completedCustomTo]);
 
-  const queryParams = {
+  const activeQueryParams = {
+    ...(filterProject && { projectId: filterProject }),
+    ...(filterAssignee && { assigneeId: filterAssignee }),
+    ...(filterPriority && { priority: filterPriority }),
+    excludeStatus: ETicketStatus.COMPLETED,
+  };
+
+  const completedQueryParams = {
     ...(filterProject && { projectId: filterProject }),
     ...(filterAssignee && { assigneeId: filterAssignee }),
     ...(filterPriority && { priority: filterPriority }),
     ...completedDateBounds,
   };
 
-  const { data: tickets = [], isLoading: isLoadingTickets } =
-    useGetTickets(queryParams);
+  const { data: activeTickets = [], isLoading: isLoadingTickets } =
+    useGetTickets(activeQueryParams);
+
+  const {
+    data: completedData,
+    isLoading: isLoadingCompleted,
+    fetchNextPage: fetchNextCompletedPage,
+    hasNextPage: hasNextCompletedPage,
+    isFetchingNextPage: isFetchingNextCompletedPage,
+  } = useInfiniteCompletedTickets(completedQueryParams, true);
+
+  const tickets = useMemo(() => {
+    const completedTickets = completedData?.pages?.flat() || [];
+    const seen = new Set(activeTickets.map((t) => t._id));
+    return [
+      ...activeTickets,
+      ...completedTickets.filter((t) => !seen.has(t._id)),
+    ];
+  }, [activeTickets, completedData]);
+
+  const weekRange = useMemo(() => {
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+
+    const endOfWeek = new Date(todayStart);
+    const daysUntilSunday = (7 - todayStart.getDay()) % 7;
+    endOfWeek.setDate(todayStart.getDate() + daysUntilSunday);
+    endOfWeek.setHours(23, 59, 59, 999);
+
+    return {
+      startDate: todayStart.toISOString(),
+      endDate: endOfWeek.toISOString(),
+    };
+  }, []);
+
+  const { data: weekEvents = [] } = useGetEvents(weekRange);
+
+  const { onLeaveToday, onLeaveThisWeek } = useMemo(() => {
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    const todayEnd = new Date(todayStart);
+    todayEnd.setHours(23, 59, 59, 999);
+
+    const leaveEvents = weekEvents.filter((ev) => ev.type === EEventType.LEAVE);
+
+    const getEmployeeName = (ev: (typeof weekEvents)[number]) => {
+      const firstParticipant = ev.participants?.[0];
+      if (
+        firstParticipant &&
+        typeof firstParticipant === "object" &&
+        "name" in firstParticipant
+      ) {
+        return firstParticipant.name;
+      }
+      return ev.title.split(" — ")[0] || "Employee";
+    };
+
+    const todayList: Array<{ id: string; name: string }> = [];
+    const weekList: Array<{
+      id: string;
+      name: string;
+      startDate: string;
+      endDate: string;
+    }> = [];
+
+    for (const ev of leaveEvents) {
+      const start = new Date(ev.startDate);
+      const end = new Date(ev.endDate);
+      const name = getEmployeeName(ev);
+
+      if (start <= todayEnd && end >= todayStart) {
+        todayList.push({ id: ev._id, name });
+      } else if (start > todayEnd) {
+        weekList.push({
+          id: ev._id,
+          name,
+          startDate: ev.startDate,
+          endDate: ev.endDate,
+        });
+      }
+    }
+
+    return { onLeaveToday: todayList, onLeaveThisWeek: weekList };
+  }, [weekEvents]);
 
   const { data: projects = [] } = useGetProjects(EProjectStatus.ACTIVE);
   const { data: employees = [] } = useGetEmployees(isAdmin);
@@ -250,5 +341,11 @@ export function useKanban() {
     isDeletingTicket: deleteTicketMutation.isPending,
     isUpdatingTicket: updateTicketMutation.isPending,
     isLoadingTickets,
+    onLeaveToday,
+    onLeaveThisWeek,
+    isLoadingCompleted,
+    hasNextCompletedPage,
+    isFetchingNextCompletedPage,
+    fetchNextCompletedPage,
   };
 }

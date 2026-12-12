@@ -14,10 +14,11 @@ interface ResponseData<T> {
 }
 
 export const eventService = {
-  getEvents: async (): Promise<
-    AxiosResponse<ResponseData<ICalendarEvent[]>>
-  > => {
-    return axiosInstance.get(API_ROUTES.EVENTS.BASE);
+  getEvents: async (params?: {
+    startDate?: string;
+    endDate?: string;
+  }): Promise<AxiosResponse<ResponseData<ICalendarEvent[]>>> => {
+    return axiosInstance.get(API_ROUTES.EVENTS.BASE, { params });
   },
 
   createEvent: async (

@@ -28,8 +28,8 @@ export const useLeavesDashboard = () => {
   );
 
   const { data: myLeaves = [], isLoading: isMyLeavesLoading } =
-    useGetMyLeaves();
-  const { data: myBalance = null } = useGetMyBalance();
+    useGetMyLeaves(!isAdmin);
+  const { data: myBalance = null } = useGetMyBalance(undefined, !isAdmin);
   const applyLeaveMutation = useApplyLeave();
 
   const { data: allLeaves = [], isLoading: isAllLeavesLoading } =
@@ -103,7 +103,7 @@ export const useLeavesDashboard = () => {
           },
         },
       );
-    } else {
+    } else if (actionType === "reject") {
       rejectLeaveMutation.mutate(
         {
           leaveId: selectedLeaveForAction._id,

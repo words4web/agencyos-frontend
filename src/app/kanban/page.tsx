@@ -7,6 +7,7 @@ import { FolderKanban, Plus } from "lucide-react";
 import { CreateTicketForm } from "@/forms/ticket/CreateTicketForm";
 import { KanbanFilters } from "@/components/ticket/KanbanFilters";
 import { KanbanBoard } from "@/components/ticket/KanbanBoard";
+import { KanbanLeaveBanner } from "@/components/ticket/KanbanLeaveBanner";
 import { TicketDetailModal } from "@/components/ticket/TicketDetailModal";
 import { KanbanBoardSkeleton } from "@/components/skeleton/KanbanBoardSkeleton";
 
@@ -44,6 +45,12 @@ export default function KanbanPage() {
     isDeletingTicket,
     isUpdatingTicket,
     isLoadingTickets,
+    onLeaveToday,
+    onLeaveThisWeek,
+    isLoadingCompleted,
+    hasNextCompletedPage,
+    isFetchingNextCompletedPage,
+    fetchNextCompletedPage,
   } = useKanban();
 
   return (
@@ -83,10 +90,22 @@ export default function KanbanPage() {
         setCompletedCustomTo={setCompletedCustomTo}
       />
 
+      <KanbanLeaveBanner
+        onLeaveToday={onLeaveToday}
+        onLeaveThisWeek={onLeaveThisWeek}
+      />
+
       {isLoadingTickets ? (
         <KanbanBoardSkeleton />
       ) : (
-        <KanbanBoard tickets={tickets} onTicketClick={setSelectedTicket} />
+        <KanbanBoard
+          tickets={tickets}
+          onTicketClick={setSelectedTicket}
+          isLoadingCompleted={isLoadingCompleted}
+          hasNextCompletedPage={hasNextCompletedPage}
+          isFetchingNextCompletedPage={isFetchingNextCompletedPage}
+          onLoadMoreCompleted={fetchNextCompletedPage}
+        />
       )}
 
       <Modal
