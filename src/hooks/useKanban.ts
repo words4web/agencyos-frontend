@@ -8,9 +8,10 @@ import {
   UpdateTicketPayload,
   CompletedDatePreset,
 } from "@/types/ticket/ticket.types";
-import { EUserRole, EProjectStatus } from "@/enums";
+import { ETicketStatus, EUserRole, EProjectStatus } from "@/enums";
 import {
   useGetTickets,
+  useInfiniteCompletedTickets,
   useCreateTicket,
   useUpdateTicket,
   useAddComment,
@@ -90,15 +91,39 @@ export function useKanban() {
     return resolveCompletedDateBounds(completedDatePreset);
   }, [completedDatePreset, completedCustomFrom, completedCustomTo]);
 
-  const queryParams = {
+  const activeQueryParams = {
+    ...(filterProject && { projectId: filterProject }),
+    ...(filterAssignee && { assigneeId: filterAssignee }),
+    ...(filterPriority && { priority: filterPriority }),
+    excludeStatus: ETicketStatus.COMPLETED,
+  };
+
+  const completedQueryParams = {
     ...(filterProject && { projectId: filterProject }),
     ...(filterAssignee && { assigneeId: filterAssignee }),
     ...(filterPriority && { priority: filterPriority }),
     ...completedDateBounds,
   };
 
-  const { data: tickets = [], isLoading: isLoadingTickets } =
-    useGetTickets(queryParams);
+  const { data: activeTickets = [], isLoading: isLoadingTickets } =
+    useGetTickets(activeQueryParams);
+
+  const {
+    data: completedData,
+    isLoading: isLoadingCompleted,
+    fetchNextPage: fetchNextCompletedPage,
+    hasNextPage: hasNextCompletedPage,
+    isFetchingNextPage: isFetchingNextCompletedPage,
+  } = useInfiniteCompletedTickets(completedQueryParams, true);
+
+  const tickets = useMemo(() => {
+    const completedTickets = completedData?.pages?.flat() || [];
+    const seen = new Set(activeTickets.map((t) => t._id));
+    return [
+      ...activeTickets,
+      ...completedTickets.filter((t) => !seen.has(t._id)),
+    ];
+  }, [activeTickets, completedData]);
 
   const { data: projects = [] } = useGetProjects(EProjectStatus.ACTIVE);
   const { data: employees = [] } = useGetEmployees(isAdmin);
@@ -250,5 +275,9 @@ export function useKanban() {
     isDeletingTicket: deleteTicketMutation.isPending,
     isUpdatingTicket: updateTicketMutation.isPending,
     isLoadingTickets,
+    isLoadingCompleted,
+    hasNextCompletedPage,
+    isFetchingNextCompletedPage,
+    fetchNextCompletedPage,
   };
 }

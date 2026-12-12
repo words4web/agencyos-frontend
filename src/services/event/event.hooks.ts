@@ -5,11 +5,14 @@ import {
   UpdateEventPayload,
 } from "@/types/event/event.types";
 
-export const useGetEvents = (enabled = true) => {
+export const useGetEvents = (
+  params?: { startDate?: string; endDate?: string },
+  enabled = true,
+) => {
   return useQuery({
-    queryKey: ["events"],
+    queryKey: ["events", params],
     queryFn: async () => {
-      const response = await eventService.getEvents();
+      const response = await eventService.getEvents(params);
       return response.data?.data || [];
     },
     enabled,

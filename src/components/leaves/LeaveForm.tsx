@@ -62,8 +62,15 @@ export const LeaveForm = ({
           {hasPaidBalance && (
             <option value={ELeaveType.PAID}>Paid Leave</option>
           )}
-          <option value={ELeaveType.UNPAID}>Unpaid Leave</option>
+          {(isAdmin || !hasPaidBalance) && (
+            <option value={ELeaveType.UNPAID}>Unpaid Leave</option>
+          )}
         </select>
+        {!isAdmin && hasPaidBalance && (
+          <p className="text-[11px] text-slate-500">
+            Paid leave must be used before unpaid leave (extra days auto-split).
+          </p>
+        )}
       </div>
 
       <div className="grid grid-cols-2 gap-4">
@@ -161,7 +168,11 @@ export const LeaveForm = ({
           type="submit"
           disabled={isPending}
           className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-slate-100 font-semibold text-sm transition-all duration-200">
-          {isPending ? "Submitting..." : "Apply Leave"}
+          {isPending
+            ? "Submitting..."
+            : isAdmin
+              ? "Record Staff Leave"
+              : "Apply Leave"}
         </button>
       </div>
     </form>

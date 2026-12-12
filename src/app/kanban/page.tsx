@@ -44,6 +44,10 @@ export default function KanbanPage() {
     isDeletingTicket,
     isUpdatingTicket,
     isLoadingTickets,
+    isLoadingCompleted,
+    hasNextCompletedPage,
+    isFetchingNextCompletedPage,
+    fetchNextCompletedPage,
   } = useKanban();
 
   return (
@@ -86,7 +90,14 @@ export default function KanbanPage() {
       {isLoadingTickets ? (
         <KanbanBoardSkeleton />
       ) : (
-        <KanbanBoard tickets={tickets} onTicketClick={setSelectedTicket} />
+        <KanbanBoard
+          tickets={tickets}
+          onTicketClick={setSelectedTicket}
+          isLoadingCompleted={isLoadingCompleted}
+          hasNextCompletedPage={hasNextCompletedPage}
+          isFetchingNextCompletedPage={isFetchingNextCompletedPage}
+          onLoadMoreCompleted={fetchNextCompletedPage}
+        />
       )}
 
       <Modal

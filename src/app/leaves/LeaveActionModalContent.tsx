@@ -27,7 +27,10 @@ export const LeaveActionModalContent: React.FC<
   return (
     <Modal
       isOpen={selectedLeave !== null}
-      onClose={onClose}
+      onClose={() => {
+        if (!isPending) onClose();
+      }}
+      closeOnBackdropClick={!isPending}
       title={
         actionType === "approve"
           ? "Approve Leave Application"
@@ -135,7 +138,7 @@ export const LeaveActionModalContent: React.FC<
               </button>
               <button
                 type="submit"
-                disabled={isPending || !adminNote}
+                disabled={isPending || !adminNote.trim()}
                 className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-slate-100 font-semibold text-sm transition-all duration-200">
                 {isPending ? "Rejecting..." : "Reject Leave"}
               </button>

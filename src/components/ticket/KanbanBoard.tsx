@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import {
   User,
   MessageSquare,
@@ -5,11 +6,44 @@ import {
   RotateCcw,
   ShieldCheck,
 } from "lucide-react";
+import { ETicketStatus } from "@/enums";
 import { KanbanBoardProps } from "@/types/ticket/ticket.types";
 import { KANBAN_COLUMNS } from "@/constants/kanban";
 import { getPriorityBadge, isTicketLocked } from "@/utils/ticket";
 
-export function KanbanBoard({ tickets, onTicketClick }: KanbanBoardProps) {
+export function KanbanBoard({
+  tickets,
+  onTicketClick,
+  isLoadingCompleted = false,
+  hasNextCompletedPage = false,
+  isFetchingNextCompletedPage = false,
+  onLoadMoreCompleted,
+}: KanbanBoardProps) {
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = loadMoreRef.current;
+    if (
+      !el ||
+      !hasNextCompletedPage ||
+      isFetchingNextCompletedPage ||
+      !onLoadMoreCompleted
+    ) {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          onLoadMoreCompleted();
+        }
+      },
+      { threshold: 0.1 },
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasNextCompletedPage, isFetchingNextCompletedPage, onLoadMoreCompleted]);
   return (
     <section className="flex-1 overflow-x-auto p-8 flex gap-6 items-stretch min-h-0">
       {KANBAN_COLUMNS?.map((col) => {
@@ -46,6 +80,11 @@ export function KanbanBoard({ tickets, onTicketClick }: KanbanBoardProps) {
 
             <div
               className={`flex-1 overflow-y-auto flex flex-col gap-3 rounded-xl border-t-2 ${col?.color} border border-slate-900 p-3 min-h-0`}>
+              {col.key === ETicketStatus.COMPLETED && isLoadingCompleted && (
+                <div className="py-4 text-center text-xs text-slate-500">
+                  Loading completed tickets...
+                </div>
+              )}
               {colTickets?.map((ticket) => {
                 const locked = isTicketLocked(ticket);
                 const revCount = ticket?.revisionCount || 0;
@@ -115,9 +154,18 @@ export function KanbanBoard({ tickets, onTicketClick }: KanbanBoardProps) {
                   </div>
                 );
               })}
-              {colTickets?.length === 0 && (
+              {colTickets?.length === 0 && !isLoadingCompleted && (
                 <div className="text-center py-8 text-xs text-slate-600 border border-dashed border-slate-900 rounded-lg">
                   No tickets
+                </div>
+              )}
+              {col.key === ETicketStatus.COMPLETED && (
+                <div ref={loadMoreRef} className="py-2 text-center">
+                  {isFetchingNextCompletedPage && (
+                    <span className="text-xs text-slate-500">
+                      Loading more...
+                    </span>
+                  )}
                 </div>
               )}
             </div>

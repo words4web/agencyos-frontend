@@ -54,13 +54,14 @@ export const useLeaveForm = ({
         }
       }
     } else {
-      if (myBalance && myBalance.remaining <= 0) {
+      const minRequired = isHalfDay ? 0.5 : 0.0001;
+      if (myBalance && myBalance.remaining < minRequired) {
         setValue("leaveType", ELeaveType.UNPAID);
       } else {
         setValue("leaveType", ELeaveType.PAID);
       }
     }
-  }, [currentEmployeeId, isAdmin, myBalance, allBalances, setValue]);
+  }, [currentEmployeeId, isAdmin, isHalfDay, myBalance, allBalances, setValue]);
 
   useEffect(() => {
     if (isHalfDay) {
@@ -77,9 +78,9 @@ export const useLeaveForm = ({
           bal?.employee !== null &&
           bal?.employee?._id === currentEmployeeId,
       );
-      return !empBalance || empBalance?.remaining > 0;
+      return !empBalance || empBalance?.remaining >= (isHalfDay ? 0.5 : 0.0001);
     } else {
-      return !myBalance || myBalance?.remaining > 0;
+      return !myBalance || myBalance?.remaining >= (isHalfDay ? 0.5 : 0.0001);
     }
   };
 

@@ -19,9 +19,14 @@ export interface GetTicketsParams {
   projectId?: string;
   assigneeId?: string;
   status?: string;
+  excludeStatus?: string;
   priority?: string;
+  page?: number;
+  limit?: number;
   completedFrom?: string;
   completedTo?: string;
+  startDate?: string;
+  endDate?: string;
 }
 
 export interface IChecklistItem {
@@ -167,6 +172,10 @@ export interface TicketCommentsProps {
 export interface KanbanBoardProps {
   tickets: ITicket[];
   onTicketClick: (ticket: ITicket) => void;
+  isLoadingCompleted?: boolean;
+  hasNextCompletedPage?: boolean;
+  isFetchingNextCompletedPage?: boolean;
+  onLoadMoreCompleted?: () => void;
 }
 
 export interface UnlockTicketModalProps {

@@ -1,26 +1,27 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { leaveService } from "./leave.service";
-import { ILeave } from "@/types/leave/leave.types";
 import { ELeaveType } from "@/enums";
 import { toast } from "sonner";
 
-export const useGetMyLeaves = () => {
+export const useGetMyLeaves = (enabled = true) => {
   return useQuery({
     queryKey: ["myLeaves"],
     queryFn: async () => {
       const res = await leaveService.getMyLeaves();
       return res.data?.data || [];
     },
+    enabled,
   });
 };
 
-export const useGetMyBalance = (year?: number) => {
+export const useGetMyBalance = (year?: number, enabled = true) => {
   return useQuery({
     queryKey: ["myBalance", year],
     queryFn: async () => {
       const res = await leaveService.getMyBalance(year);
       return res.data?.data || null;
     },
+    enabled,
   });
 };
 

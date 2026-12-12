@@ -1,4 +1,10 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  useQuery,
+  useInfiniteQuery,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { ETicketStatus } from "@/enums";
 import { ticketService } from "./ticket.service";
 import {
   GetTicketsParams,
@@ -13,6 +19,36 @@ export const useGetTickets = (params?: GetTicketsParams, enabled = true) => {
     queryFn: async () => {
       const response = await ticketService.getTickets(params);
       return response.data?.data || [];
+    },
+    enabled,
+  });
+};
+
+export const COMPLETED_TICKETS_PAGE_SIZE = 20;
+
+export const useInfiniteCompletedTickets = (
+  params?: Omit<
+    GetTicketsParams,
+    "status" | "excludeStatus" | "page" | "limit"
+  >,
+  enabled = false,
+) => {
+  return useInfiniteQuery({
+    queryKey: ["tickets", "completed", params],
+    queryFn: async ({ pageParam = 1 }) => {
+      const response = await ticketService.getTickets({
+        ...params,
+        status: ETicketStatus.COMPLETED,
+        page: pageParam,
+        limit: COMPLETED_TICKETS_PAGE_SIZE,
+      });
+      return response.data?.data || [];
+    },
+    initialPageParam: 1,
+    getNextPageParam: (lastPage, allPages) => {
+      return lastPage.length === COMPLETED_TICKETS_PAGE_SIZE
+        ? allPages.length + 1
+        : undefined;
     },
     enabled,
   });

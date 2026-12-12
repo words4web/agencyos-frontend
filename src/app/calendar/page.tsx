@@ -108,6 +108,10 @@ export default function CalendarPage() {
 
           <div className="grid grid-cols-7 auto-rows-[120px] divide-x divide-y divide-slate-900">
             {calendarCells?.map(({ day, isCurrentMonth, dateString }, idx) => {
+              if (!isCurrentMonth) {
+                return <div key={idx} className="p-2 bg-slate-950/20" />;
+              }
+
               const isToday = new Date().toDateString() === dateString;
               const items = calendarDataMap[dateString] || [];
 
@@ -115,11 +119,7 @@ export default function CalendarPage() {
                 <div
                   key={idx}
                   onClick={() => setSelectedDayForSidebar(dateString)}
-                  className={`p-2 flex flex-col justify-between transition-colors relative group cursor-pointer hover:bg-slate-900/30 ${
-                    isCurrentMonth
-                      ? "bg-slate-900/10"
-                      : "bg-slate-950/20 opacity-40"
-                  }`}>
+                  className="p-2 flex flex-col justify-between transition-colors relative group cursor-pointer hover:bg-slate-900/30 bg-slate-900/10">
                   <div className="flex items-center justify-between">
                     <span
                       className={`text-xs font-bold w-5 h-5 flex items-center justify-center rounded-full ${
