@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { authService } from "./auth.service";
-import { LoginPayload } from "@/types/auth/auth.types";
+import { LoginPayload, ChangePasswordPayload } from "@/types/auth/auth.types";
 import { useDispatch } from "react-redux";
 import { setCredentials, clearAuth } from "@/store/authSlice";
 import { useRouter } from "next/navigation";
@@ -44,6 +44,23 @@ export const useLogout = () => {
       router.push(ROUTES.LOGIN);
     },
     onError: () => {
+      queryClient.clear();
+      dispatch(clearAuth());
+      router.push(ROUTES.LOGIN);
+    },
+  });
+};
+
+export const useChangePassword = () => {
+  const dispatch = useDispatch();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: ChangePasswordPayload) => {
+      return authService.changePassword(payload);
+    },
+    onSuccess: () => {
       queryClient.clear();
       dispatch(clearAuth());
       router.push(ROUTES.LOGIN);

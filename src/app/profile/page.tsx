@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { useLogout } from "@/services/auth/auth.hooks";
+import { ChangePasswordForm } from "@/forms/auth/ChangePasswordForm";
 
 export default function ProfilePage() {
   const { user } = useSelector((state: RootState) => state.auth);
@@ -111,6 +112,13 @@ export default function ProfilePage() {
               Preferences
             </h3>
             <NotificationToggle />
+          </div>
+
+          <div className="flex flex-col gap-4">
+            <h3 className="text-xs uppercase font-bold text-slate-500 tracking-wider">
+              Security
+            </h3>
+            <ChangePasswordForm />
           </div>
         </main>
       </div>
