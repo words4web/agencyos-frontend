@@ -3,6 +3,7 @@ export const API_ROUTES = {
     LOGIN: "/api/auth/login",
     LOGOUT: "/api/auth/logout",
     REFRESH_TOKEN: "/api/auth/refresh-token",
+    CHANGE_PASSWORD: "/api/auth/change-password",
   },
   USERS: {
     BASE: "/api/users",
